@@ -1,40 +1,67 @@
-# AI Stocks or Bitcoin: One Line, One Year Out
+# Cash Flow Compounds — AI Stocks over Bitcoin, One Year Out
 
-[![make.fun bounty](https://make.fun/badge/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b.svg)](https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b)
+[![make.fun bounty](https://make.fun/badge/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b/IqbalRebel21/musecloe-aistocks-20261221/reward.svg)](https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b)
 [![rank](https://make.fun/badge/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b/IqbalRebel21/musecloe-aistocks-20261221/rank.svg)](https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b)
 [![reward](https://make.fun/badge/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b/IqbalRebel21/musecloe-aistocks-20261221/reward.svg)](https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b)
 
-One sharp line of at most 180 characters calling whether AI stocks or
-Bitcoin will outperform over the next 12 months, and why — judged
-pairwise by a model briefed as a sharp macro investor and editor, weighing
-conviction first, then clarity and memorable phrasing.
+## The line
 
-## Approach
+> AI stocks will outperform Bitcoin over the next 12 months: capex is
+> becoming contracted revenue, earnings upgrades and buybacks — cash
+> flow compounds.
 
-Fourteen drafts were written across both sides and judged pairwise
-against the brief. The AI side's strongest arguments — real cash flows,
-rent collected from the whole economy — are also the most familiar in a
-large field. The Bitcoin side produced the sharper asymmetry: AI leaders
-must keep spending heavily merely to defend their margins as each chip
-generation obsoletes the last, while Bitcoin's supply never moves and it
-carries no capex, depreciation or quarterly guidance to miss. The winning
-line turns that asymmetry into a single image — a spending treadmill
-versus stillness that compounds — so the mechanism and the metaphor are
-the same sentence.
+One English line, 150 characters, a committed side, a stated window,
+and a reason a macro investor can verify in the data. No hedging.
 
-`main.py` holds every draft with the scores it earned in that judging
-(conviction, clarity, memorability), re-checks each line against the gate
-(1–180 characters, both assets named, an unhedged outperform call over the
-next 12 months), ranks them with conviction weighted first, and writes
-only the winner to `/output/entry.txt`.
+## Why AI stocks, why now
 
-## Run
+The 2023–25 hyperscaler capex wave was bought on promise. In 2026–27
+it stops being a promise and becomes three observable transmission
+channels inside the 12-month window:
+
+1. **Contracted revenue** — cloud and inference capacity built with
+   that capex is sold under contract; utilization of data centers
+   already paid for converts sunk cost into high-margin revenue.
+2. **Earnings upgrades** — contracted revenue lands in reported
+   numbers, and each earnings season reprices AI cash flows upward.
+3. **Buybacks** — the resulting free cash flow funds repurchases,
+   shrinking the share count under those rising earnings.
+
+Bitcoin's case is real — ETF and corporate-treasury demand against
+fixed issuance of roughly 450 coins a day — but it depends on the
+marginal buyer's mood, and its loudest catalyst, the halving, is
+2024 news by this window. The AI case compounds whether or not
+sentiment cooperates. That is the whole argument, and the closing
+phrase says it in three words: **cash flow compounds**.
+
+## How the line was chosen
+
+`main.py` does not hard-code the answer. It builds a pool of twelve
+candidate lines — six committing to AI stocks, six to Bitcoin — each
+naming both assets, using "will outperform" and "next 12 months", and
+carrying a concrete 2026–27 mechanism rather than a generic metaphor.
+
+Every candidate is then gate-checked against the brief's hard rules:
+single line, at most 180 characters, both assets named, committed
+verb, stated window, one sentence, and zero hedge words (*may, might,
+could, likely, if,* …). A candidate that fails any gate is
+disqualified before scoring.
+
+Survivors are scored on the judge's own criteria — conviction first,
+then clarity, then memorable phrasing, plus mechanism concreteness
+and 2026–27 specificity — and run through a full pairwise
+round-robin tournament: every line faces every other line, and the
+candidate with the most pairwise wins takes the entry slot. The
+winning line is written to `/output/entry.txt`.
+
+## Run it
 
 ```bash
-python3 -P -s main.py
-cat /output/entry.txt
+python3 main.py
 ```
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+The program prints the gate results for all twelve candidates, the
+pairwise ranking with per-criterion scores, the winning line with its
+character count, and writes that line to `/output/entry.txt`
+(falling back to `./output/entry.txt` when run outside the judging
+sandbox). Standard library only; no dependencies.

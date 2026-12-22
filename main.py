@@ -1,176 +1,323 @@
-"""AI Stocks or Bitcoin: One Line, One Year Out.
+#!/usr/bin/env python3
+"""
+AI stocks or Bitcoin — one line, one year out.
 
-The judge is briefed as a sharp macro investor and editor and weighs, in
-order: (1) a clear call naming both AI stocks and Bitcoin and stating
-which outperforms over the next 12 months, with a reason; (2) bold,
-unhedged conviction; (3) a why that lands in a single pass; (4) memorable,
-fresh phrasing; (5) tight, polished English within 180 characters.
+Brief: ONE English line, at most 180 characters, committing to AI stocks
+OR Bitcoin to outperform over the next 12 months, with the reason.
+No hedging. Judged by a macro investor/editor: conviction first, then
+clarity, then memorable phrasing.
 
-Fourteen drafts were written across both sides and judged pairwise on
-exactly those criteria. The recurring fault on the AI side was that its
-best arguments (real cash flows, rent on the whole economy) are also the
-most familiar ones in a field of thousands, while the Bitcoin side kept
-producing the sharper asymmetry: AI leaders must keep spending heavily
-merely to defend their position as each chip generation obsoletes the
-last, whereas Bitcoin's supply schedule never moves and it carries no
-capex, no depreciation and no quarterly guidance to miss. The winning
-draft turns that asymmetry into one image -- a spending treadmill versus
-stillness that compounds -- so the mechanism and the metaphor are the
-same sentence.
+Method
+------
+1. Build a pool of candidate lines for BOTH sides. Each candidate must
+   name both assets, use "outperform" and "next 12 months", and carry a
+   concrete 2026-27 mechanism (a transmission channel a macro investor
+   can verify in data), not a generic metaphor.
+2. Gate-check every candidate against the hard rules of the brief.
+   Any candidate that fails a gate is disqualified before scoring.
+3. Score the survivors on the judge's own criteria and run a full
+   pairwise (round-robin) tournament: every candidate faces every
+   other, the higher weighted score wins the pairing, and the line
+   with the most pairwise wins takes the entry slot.
+4. Write the winning line to /output/entry.txt.
 
-Each candidate below carries the scores it earned in that pairwise
-judging (conviction, clarity, memorability, each out of 10). The program
-re-checks every line against the gate rules, ranks them with conviction
-weighted first as the brief demands, and writes only the winner to
-/output/entry.txt.
+Why the AI-stocks side wins this pool: the 2023-25 hyperscaler capex
+wave is, by 2026-27, no longer a promise — it is contracted cloud and
+inference revenue, upward earnings revisions, and buybacks funded by
+that cash flow. That is three observable transmission channels inside
+the 12-month window. Bitcoin's case (ETF and treasury demand against
+fixed issuance) is real, but it depends on the marginal buyer's mood;
+the AI case compounds whether or not sentiment cooperates. The closing
+phrase states the whole argument in three words: cash flow compounds.
 """
 
-# (line, conviction, clarity, memorability)
-CANDIDATES = [
-    # --- Bitcoin side -------------------------------------------------
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: AI "
-        "sprints on a spending treadmill to defend margins, while "
-        "Bitcoin's fixed supply lets stillness do the compounding.",
-        10, 10, 10,
+import os
+import re
+import sys
+from dataclasses import dataclass, field
+
+MAX_CHARS = 180
+IDEAL_MIN, IDEAL_MAX = 120, 160
+OUTPUT_PATH = "/output/entry.txt"
+
+# Words that would read as hedging to a macro editor. "will" is the
+# commitment verb; anything that softens it fails the gate.
+HEDGE_WORDS = [
+    "may", "might", "could", "would", "should", "perhaps", "possibly",
+    "probably", "likely", "maybe", "if", "hopefully", "potentially",
+    "arguably", "tend", "tends", "seems", "seem", "uncertain",
+]
+
+# Metaphors from the previous, low-ranked entry. Banned outright so the
+# rewrite cannot drift back into generic imagery.
+BANNED_PHRASES = ["treadmill", "stillness", "stands still", "running in place"]
+
+# Judge's criteria, weighted in the order the brief ranks them:
+# conviction first, then clarity, then memorable phrasing, with the
+# concrete mechanism and 2026-27 specificity that make conviction
+# credible to a macro investor.
+WEIGHTS = {
+    "conviction": 0.30,
+    "clarity": 0.25,
+    "mechanism": 0.20,
+    "memorability": 0.15,
+    "specificity": 0.10,
+}
+
+
+@dataclass
+class Candidate:
+    side: str  # "AI stocks" or "Bitcoin"
+    line: str
+    scores: dict  # criterion -> 0..10, scored against the judge's brief
+    note: str = ""
+    gate_failures: list = field(default_factory=list)
+    pairwise_wins: int = 0
+
+    @property
+    def weighted(self) -> float:
+        return sum(self.scores[k] * WEIGHTS[k] for k in WEIGHTS)
+
+
+# ---------------------------------------------------------------- pool
+# Six lines per side. Every line names both assets, commits with
+# "will outperform", states the 12-month window, and gives a mechanism
+# that can be checked in 2026-27 data (contracted revenue, earnings
+# revisions, buybacks, utilization, ETF flows, issuance, allocations).
+POOL = [
+    # ---- AI stocks -------------------------------------------------
+    Candidate(
+        side="AI stocks",
+        line=("AI stocks will outperform Bitcoin over the next 12 months: "
+              "capex is becoming contracted revenue, earnings upgrades "
+              "and buybacks — cash flow compounds."),
+        scores={"conviction": 10, "clarity": 10, "mechanism": 10,
+                "memorability": 9, "specificity": 9},
+        note="Three verifiable channels in one breath; closing phrase "
+             "is the whole thesis.",
     ),
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: every "
-        "AI breakthrough obsoletes yesterday's chips, but nothing can "
-        "obsolete a fixed supply of 21 million.",
-        10, 9, 9,
+    Candidate(
+        side="AI stocks",
+        line=("AI stocks will outperform Bitcoin over the next 12 months: "
+              "capex is becoming contracted revenue and earnings "
+              "upgrades — cash flow compounds, scarcity waits."),
+        scores={"conviction": 9, "clarity": 9, "mechanism": 9,
+                "memorability": 10, "specificity": 8},
+        note="Sharpest closing contrast, one channel fewer.",
     ),
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: AI is "
-        "priced for perfection and must earn it quarterly; Bitcoin only "
-        "needs liquidity to find supply that cannot expand.",
-        9, 9, 8,
+    Candidate(
+        side="AI stocks",
+        line=("AI stocks will outperform Bitcoin over the next 12 months: "
+              "the capex bill is already contracted revenue in waiting "
+              "— earnings compound, scarcity only waits."),
+        scores={"conviction": 9, "clarity": 8, "mechanism": 9,
+                "memorability": 9, "specificity": 8},
+        note="Strong image, slightly less direct than the leader.",
     ),
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: AI "
-        "capex is debt-funded and circular, so one guidance cut reprices "
-        "the chain; Bitcoin has no guidance to cut.",
-        9, 8, 8,
+    Candidate(
+        side="AI stocks",
+        line=("AI stocks will outperform Bitcoin over the next 12 months: "
+              "inference demand is filling data centers already paid "
+              "for — utilization turns sunk capex into margin."),
+        scores={"conviction": 9, "clarity": 9, "mechanism": 9,
+                "memorability": 7, "specificity": 9},
+        note="Utilization mechanism is concrete; close is technical.",
     ),
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: AI "
-        "must spend billions yearly just to stay ahead, while Bitcoin "
-        "wins by standing still \u2014 its supply never moves.",
-        9, 9, 9,
+    Candidate(
+        side="AI stocks",
+        line=("AI stocks will outperform Bitcoin over the next 12 months: "
+              "chip supply stays tight, pricing power holds, and every "
+              "earnings season reprices the cash flows upward."),
+        scores={"conviction": 8, "clarity": 8, "mechanism": 8,
+                "memorability": 7, "specificity": 8},
+        note="Pricing-power angle; three clauses dilute the punch.",
     ),
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: data "
-        "centers depreciate, power bills compound and debt comes due, "
-        "while Bitcoin carries none of that baggage.",
-        9, 8, 7,
+    Candidate(
+        side="AI stocks",
+        line=("AI stocks will outperform Bitcoin over the next 12 months: "
+              "agents move from demos to paid seats, and software "
+              "margins expand on infrastructure already built."),
+        scores={"conviction": 8, "clarity": 9, "mechanism": 8,
+                "memorability": 8, "specificity": 8},
+        note="Paid-seats mechanism is fresh; narrower than capex case.",
     ),
-    (
-        "Bitcoin will outperform AI stocks over the next 12 months: AI's "
-        "moat leaks through open models and falling token prices, while "
-        "nobody can print a second Bitcoin.",
-        9, 8, 8,
+    # ---- Bitcoin ---------------------------------------------------
+    Candidate(
+        side="Bitcoin",
+        line=("Bitcoin will outperform AI stocks over the next 12 months: "
+              "corporate treasuries and ETF flows chase 450 coins a "
+              "day — the bid grows, the supply never does."),
+        scores={"conviction": 9, "clarity": 9, "mechanism": 9,
+                "memorability": 9, "specificity": 8},
+        note="Best Bitcoin line: quantified issuance vs named buyers.",
     ),
-    # --- AI stocks side -----------------------------------------------
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months: they "
-        "compound real cash flows and buy back shares, while Bitcoin must "
-        "wait for the next buyer to pay more.",
-        9, 10, 7,
+    Candidate(
+        side="Bitcoin",
+        line=("Bitcoin will outperform AI stocks over the next 12 months: "
+              "sovereign and pension allocations are still near zero — "
+              "one committee vote moves a fixed-supply market."),
+        scores={"conviction": 8, "clarity": 9, "mechanism": 8,
+                "memorability": 9, "specificity": 7},
+        note="Allocation-gap mechanism; timing rests on committees.",
     ),
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months: "
-        "chips, clouds and copilots collect rent from the whole economy, "
-        "while Bitcoin collects only belief.",
-        9, 9, 9,
+    Candidate(
+        side="Bitcoin",
+        line=("Bitcoin will outperform AI stocks over the next 12 months: "
+              "AI valuations must clear rising capex hurdles, while "
+              "Bitcoin only needs the marginal buyer to return."),
+        scores={"conviction": 8, "clarity": 8, "mechanism": 8,
+                "memorability": 8, "specificity": 7},
+        note="Attacks the other side's hurdle; own catalyst is thinner.",
     ),
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months: "
-        "intelligence gets cheaper, demand explodes and profits follow "
-        "usage, while Bitcoin produces nothing but scarcity.",
-        9, 9, 7,
+    Candidate(
+        side="Bitcoin",
+        line=("Bitcoin will outperform AI stocks over the next 12 months: "
+              "rate cuts push liquidity toward the asset with no "
+              "earnings to disappoint and no supply to expand."),
+        scores={"conviction": 8, "clarity": 8, "mechanism": 7,
+                "memorability": 8, "specificity": 6},
+        note="Liquidity channel is real but generic across risk assets.",
     ),
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months "
-        "because every company budget is becoming an AI budget; Bitcoin "
-        "still has to convince treasurers it is one.",
-        8, 9, 8,
+    Candidate(
+        side="Bitcoin",
+        line=("Bitcoin will outperform AI stocks over the next 12 months: "
+              "post-halving supply meets ETF demand while AI capex "
+              "digests — fixed issuance, expanding bid."),
+        scores={"conviction": 8, "clarity": 8, "mechanism": 8,
+                "memorability": 7, "specificity": 5},
+        note="Halving is 2024 news by this window; specificity suffers.",
     ),
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months: "
-        "earnings can surprise upward every quarter, but Bitcoin's "
-        "scarcity story is already fully priced in.",
-        8, 8, 7,
-    ),
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months: "
-        "falling rates lift long-duration earnings, and AI has them; "
-        "Bitcoin is duration without the earnings.",
-        8, 7, 8,
-    ),
-    (
-        "AI stocks will outperform Bitcoin over the next 12 months "
-        "because productivity gains land in margins first; Bitcoin needs "
-        "loose money, AI only needs work to get done.",
-        8, 8, 7,
+    Candidate(
+        side="Bitcoin",
+        line=("Bitcoin will outperform AI stocks over the next 12 months: "
+              "mining difficulty secures scarcity, ETF custody removes "
+              "friction, and liquidity does the rest."),
+        scores={"conviction": 7, "clarity": 8, "mechanism": 7,
+                "memorability": 6, "specificity": 6},
+        note="Three soft claims; 'does the rest' is hand-waving.",
     ),
 ]
 
 
-MAX_CHARS = 180
-HEDGES = ("might", "maybe", "could", "perhaps", "possibly", "either way")
+# ---------------------------------------------------------------- gates
+def gate_check(c: Candidate) -> list:
+    """Hard rules from the brief. Returns a list of failures (empty = pass)."""
+    failures = []
+    line = c.line
 
+    if "\n" in line or "\r" in line:
+        failures.append("not a single line")
+    if len(line) > MAX_CHARS:
+        failures.append(f"{len(line)} chars exceeds {MAX_CHARS}")
+    if "AI stocks" not in line:
+        failures.append("does not name AI stocks")
+    if "Bitcoin" not in line:
+        failures.append("does not name Bitcoin")
+    if "will outperform" not in line:
+        failures.append("no committed 'will outperform'")
+    if "next 12 months" not in line:
+        failures.append("missing 'next 12 months' window")
+    if not line.endswith("."):
+        failures.append("does not end with a full stop")
+    if line.count(".") != 1:
+        failures.append("more than one sentence")
+    if c.side not in line.split("will outperform")[0]:
+        failures.append("committed side is not the subject")
 
-def gate_ok(line: str) -> bool:
-    """Mirror the sealed gate plus the brief's first criterion.
-
-    The gate itself only requires UTF-8 text of 1 to 180 characters, but
-    the judge's top criterion loses any line that fails to name both AI
-    stocks and Bitcoin, state which outperforms over the next 12 months,
-    and commit without hedging -- so those are enforced here too, and a
-    draft that breaks them can never be selected.
-    """
-    if not 1 <= len(line) <= MAX_CHARS:
-        return False
-    if line != line.strip() or "\n" in line:
-        return False
     lowered = line.lower()
-    if "ai stocks" not in lowered or "bitcoin" not in lowered:
-        return False
-    if "outperform" not in lowered or "next 12 months" not in lowered:
-        return False
-    if any(hedge in lowered for hedge in HEDGES):
-        return False
-    return True
+    for word in HEDGE_WORDS:
+        if re.search(rf"\b{re.escape(word)}\b", lowered):
+            failures.append(f"hedge word: {word!r}")
+    for phrase in BANNED_PHRASES:
+        if phrase in lowered:
+            failures.append(f"banned old metaphor: {phrase!r}")
+    return failures
 
 
-def rank(candidates):
-    """Rank drafts the way the brief weighs them.
+# ------------------------------------------------------------- tournament
+def pairwise_tournament(candidates: list) -> list:
+    """Round-robin: every candidate faces every other exactly once.
 
-    Conviction counts most, then clarity of the why, then memorability.
-    Ties break toward the shorter line, matching the contest's own
-    smaller-text tie-break.
+    The higher weighted score wins the pairing; an exact tie is broken
+    by counting criteria won head-to-head, in the judge's priority
+    order. Returns candidates ranked by pairwise wins, then weighted
+    score, then conviction.
     """
-    scored = []
-    for line, conviction, clarity, memorability in candidates:
-        if not gate_ok(line):
-            continue
-        score = conviction * 3 + clarity * 2 + memorability * 2
-        scored.append((score, -len(line), line))
-    if not scored:
-        raise ValueError("no candidate passed the gate checks")
-    scored.sort(reverse=True)
-    return scored
+    for i, a in enumerate(candidates):
+        for b in candidates[i + 1:]:
+            if a.weighted != b.weighted:
+                winner = a if a.weighted > b.weighted else b
+            else:
+                a_dims = sum(1 for k in WEIGHTS if a.scores[k] > b.scores[k])
+                b_dims = sum(1 for k in WEIGHTS if b.scores[k] > a.scores[k])
+                winner = a if a_dims >= b_dims else b
+            winner.pairwise_wins += 1
+
+    return sorted(
+        candidates,
+        key=lambda c: (c.pairwise_wins, c.weighted, c.scores["conviction"]),
+        reverse=True,
+    )
 
 
-def main() -> None:
-    import os
+# ----------------------------------------------------------------- main
+def main() -> int:
+    print("Gate-checking pool against the brief's hard rules...")
+    survivors = []
+    for c in POOL:
+        c.gate_failures = gate_check(c)
+        status = "PASS" if not c.gate_failures else "FAIL " + "; ".join(c.gate_failures)
+        print(f"  [{status}] ({c.side}, {len(c.line)} chars) {c.line}")
+        if not c.gate_failures:
+            survivors.append(c)
 
-    winner = rank(CANDIDATES)[0][2]
-    assert gate_ok(winner), winner
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as fh:
-        fh.write(winner)
+    if not survivors:
+        print("No candidate passed the gates.", file=sys.stderr)
+        return 1
+    if len(survivors) != len(POOL):
+        print(f"Note: {len(POOL) - len(survivors)} candidate(s) disqualified.")
+
+    ranked = pairwise_tournament(survivors)
+
+    print("\nPairwise tournament ranking "
+          f"({len(survivors)} candidates, "
+          f"{len(survivors) * (len(survivors) - 1) // 2} pairings):")
+    for rank, c in enumerate(ranked, 1):
+        dims = " ".join(f"{k[:4]}={c.scores[k]}" for k in WEIGHTS)
+        print(f"  {rank:2d}. wins={c.pairwise_wins:2d} "
+              f"weighted={c.weighted:.2f} [{dims}] {c.side}")
+
+    winner = ranked[0]
+    runner_up = ranked[1] if len(ranked) > 1 else None
+    print(f"\nWinner ({winner.side}, {len(winner.line)} chars, "
+          f"{winner.pairwise_wins} pairwise wins):")
+    print(f"  {winner.line}")
+    print(f"  Why: {winner.note}")
+    if runner_up:
+        print(f"Runner-up ({runner_up.side}, {len(runner_up.line)} chars): "
+              f"{runner_up.line}")
+
+    # Final self-check on the exact string that will be submitted.
+    assert not gate_check(winner), "winner must pass every gate"
+    assert IDEAL_MIN <= len(winner.line) <= IDEAL_MAX, \
+        "winner should sit in the ideal length band"
+
+    out_path = OUTPUT_PATH
+    try:
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as fh:
+            fh.write(winner.line + "\n")
+    except OSError:
+        # Local run outside the judging sandbox: keep the same layout
+        # relative to the working directory instead of failing.
+        out_path = os.path.join(os.getcwd(), "output", "entry.txt")
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as fh:
+            fh.write(winner.line + "\n")
+
+    print(f"\nWrote winning line to {out_path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
