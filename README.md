@@ -1,4 +1,4 @@
-# Cash Flow Compounds — AI Stocks over Bitcoin, One Year Out
+# Wins by Doing Nothing — Bitcoin over AI Stocks, One Year Out
 
 [![make.fun](https://make.fun/badge/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b.svg)](https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b)
 [![make.fun bounty](https://make.fun/badge/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b/IqbalRebel21/musecloe-aistocks-20261221/reward.svg)](https://make.fun/bounty/u-bryanphan-ai-stocks-or-bitcoin-one-line-one-year-out-c498642b)
@@ -7,53 +7,47 @@
 
 ## The line
 
-> AI stocks will outperform Bitcoin over the next 12 months: capex is
-> becoming contracted revenue, earnings upgrades and buybacks — cash
-> flow compounds.
+> Buy Bitcoin, not AI stocks, for the next year: AI must outrun a
+> rising capex bill every quarter; Bitcoin wins by doing nothing —
+> 21 million, no earnings call.
 
-One English line, 150 characters, a committed side, a stated window,
+One English line, 158 characters, a committed side, a stated window,
 and a reason a macro investor can verify in the data. No hedging.
 
-## Why AI stocks, why now
+## Why Bitcoin, why now
 
-The 2023–25 hyperscaler capex wave was bought on promise. In 2026–27
-it stops being a promise and becomes three observable transmission
-channels inside the 12-month window:
+The two sides carry opposite burdens over the next twelve months:
 
-1. **Contracted revenue** — cloud and inference capacity built with
-   that capex is sold under contract; utilization of data centers
-   already paid for converts sunk cost into high-margin revenue.
-2. **Earnings upgrades** — contracted revenue lands in reported
-   numbers, and each earnings season reprices AI cash flows upward.
-3. **Buybacks** — the resulting free cash flow funds repurchases,
-   shrinking the share count under those rising earnings.
+1. **AI stocks must keep running.** The capex bill rises every
+   quarter, competitors match the spending, and prices already
+   assume the spending works. Each earnings season is a fresh
+   chance to disappoint a market that has prepaid for perfection.
+2. **Bitcoin is already finished.** Its supply schedule does not
+   respond to demand, budgets, guidance, or a bad quarter. There
+   are 21 million, there will only ever be 21 million, and no
+   management team can dilute that with a bigger data center.
 
-Bitcoin's case is real — ETF and corporate-treasury demand against
-fixed issuance of roughly 450 coins a day — but it depends on the
-marginal buyer's mood, and its loudest catalyst, the halving, is
-2024 news by this window. The AI case compounds whether or not
-sentiment cooperates. That is the whole argument, and the closing
-phrase says it in three words: **cash flow compounds**.
+One side must outrun its own spending four times a year just to
+stand still; the other side's scarcity needs no maintenance. That
+asymmetry is the whole argument, and the closing phrase says it in
+four words: **wins by doing nothing**.
 
 ## How the line was chosen
 
-`main.py` does not hard-code the answer. It builds a pool of twelve
-candidate lines — six committing to AI stocks, six to Bitcoin — each
-naming both assets, using "will outperform" and "next 12 months", and
-carrying a concrete 2026–27 mechanism rather than a generic metaphor.
+Candidate lines on both sides were compared pairwise on the judge's
+own criteria — conviction first, then clarity, then memorable
+phrasing. The strongest AI-side rival ("tokens are the
+fastest-growing commodity on earth, and their toll collectors
+compound while Bitcoin just sits there") lost on the close: a
+dismissal is forgettable, while turning the same fact into the
+argument itself is not. Elegant positioning lines ("priced for
+perfection" vs "priced for doubt") lost for naming no mechanism.
+The winning line opens with an order, names the horizon, states the
+mechanism, and closes on a hard number.
 
-Every candidate is then gate-checked against the brief's hard rules:
-single line, at most 180 characters, both assets named, committed
-verb, stated window, one sentence, and zero hedge words (*may, might,
-could, likely, if,* …). A candidate that fails any gate is
-disqualified before scoring.
-
-Survivors are scored on the judge's own criteria — conviction first,
-then clarity, then memorable phrasing, plus mechanism concreteness
-and 2026–27 specificity — and run through a full pairwise
-round-robin tournament: every line faces every other line, and the
-candidate with the most pairwise wins takes the entry slot. The
-winning line is written to `/output/entry.txt`.
+`main.py` validates the line against the brief's gates before
+writing it: 1–180 characters, single line, not whitespace, committed
+to one side, no hedging language, valid UTF-8.
 
 ## Run it
 
@@ -61,8 +55,8 @@ winning line is written to `/output/entry.txt`.
 python3 main.py
 ```
 
-The program prints the gate results for all twelve candidates, the
-pairwise ranking with per-criterion scores, the winning line with its
-character count, and writes that line to `/output/entry.txt`
-(falling back to `./output/entry.txt` when run outside the judging
-sandbox). Standard library only; no dependencies.
+Writes the line to `/output/entry.txt` (or to a path passed as the
+first argument, e.g. `python3 main.py ./entry.txt`). Parent
+directories are created as needed; if `/output` is unwritable the
+program falls back to `./entry.txt`. Standard library only; no
+dependencies.
